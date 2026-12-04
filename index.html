@@ -10,15 +10,10 @@
 <section id="debugBox" class="card hidden"><b>Chẩn đoán nội dung QR</b><p class="notice">Nội dung dưới đây được giải mã ngay trên điện thoại, không tự động gửi lên máy chủ. Hãy che số định danh, họ tên, ngày sinh và địa chỉ trước khi chia sẻ nội dung này.</p><textarea id="rawDebug" readonly style="width:100%;min-height:120px;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px"></textarea><button id="copyDebug" class="btn alt" type="button">SAO CHÉP NỘI DUNG QR</button></section>
 <section id="duplicate" class="card hidden"><div class="status warn">CCCD đã tồn tại. Luôn cần chọn cách xử lý.</div><p><b>Hồ sơ hiện tại:</b> <span id="old"></span></p><p><b>Dữ liệu mới:</b> <span id="new"></span></p><div class="actions"><button id="update" class="btn">Cập nhật</button><button id="keep" class="btn alt">Giữ dữ liệu cũ</button></div></section>
 <section id="createBox" class="card hidden"><button id="create" class="btn">LƯU HỒ SƠ MỚI</button></section><section id="nextBox" class="card hidden">
-  <button id="openV15" class="btn" type="button">MỞ V15 ĐỂ ĐỐI CHIẾU NGUỒN</button>
+  <button id="openV15" class="btn" type="button">ĐÃ GỬI CCCD SANG V15</button>
   <button id="next" class="btn alt">QUÉT TIẾP THEO</button>
 </section>
-<section class="card">
-  <b>Liên kết hệ thống V15</b>
-  <p class="notice">Dán đường dẫn trang V15 GitHub Pages tại đây một lần để chuyển CCCD sang ô tra cứu sau khi lưu.</p>
-  <input id="v15Url" type="url" placeholder="https://ten-tai-khoan.github.io/ten-repository/" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;margin-top:8px">
-  <button id="saveV15Url" class="btn alt" type="button">LƯU ĐƯỜNG DẪN V15</button>
-</section>
+
 <section class="card"><div class="notice">Không cần đăng nhập. Đường dẫn này cho phép gửi dữ liệu vào hệ thống; chỉ chia sẻ trong phạm vi được phép. Không có chức năng xem danh sách CCCD.</div></section>
 </main>
 <script>
@@ -95,7 +90,7 @@ function parseQR(s){
   if(names.length){p.hoTen=names[0];if(names.length>1)p.noiCuTru=names[names.length-1]}
   return p;
 }
-function form(){return {cccd:String($('cccd').value||'').replace(/\\D/g,'').padStart(12,'0'),cmndCu:String($('cmndCu').value||'').replace(/\\D/g,'').padStart(9,'0'),hoTen:$('hoTen').value.trim(),ngaySinh:$('ngaySinh').value.trim(),gioiTinh:$('gioiTinh').value.trim(),noiCuTru:$('noiCuTru').value.trim().replace(/\\s*,\\s*/g,' - '),ngayCap:$('ngayCap').value.trim()}}
+function form(){const cmnd=String($('cmndCu').value||'').replace(/\\D/g,'');return {cccd:String($('cccd').value||'').replace(/\\D/g,''),cmndCu:cmnd?cmnd.padStart(9,'0'):'',hoTen:$('hoTen').value.trim(),ngaySinh:$('ngaySinh').value.trim(),gioiTinh:$('gioiTinh').value.trim(),noiCuTru:$('noiCuTru').value.trim().replace(/\\s*,\\s*/g,' - '),ngayCap:$('ngayCap').value.trim()}}
 function showData(){parsed=parseQR(raw);$('rawDebug').value=raw;$('debugBox').classList.remove('hidden');for(const k of Object.keys(parsed))$(k).value=parsed[k]||'';if(parsed.noiCuTru)$('noiCuTru').value=parsed.noiCuTru.replace(/\\s*,\\s*/g,' - ');$('edit').classList.remove('hidden');$('duplicate').classList.add('hidden');$('createBox').classList.add('hidden');$('nextBox').classList.add('hidden');status(parsed.cccd?'Đã đọc QR và nhận diện được số CCCD. Hãy kiểm tra thông tin trước khi lưu.':'Đã đọc được mã QR nhưng chưa nhận diện được cấu trúc dữ liệu. Vui lòng kiểm tra ảnh/mã QR; chưa nên lưu hồ sơ.','good');$('edit').scrollIntoView({behavior:'smooth'})}
 function gotQR(text){if(busy)return;busy=true;raw=text;stopCamera();showData()}
 async function scanFrame(){if(!stream||busy)return;const now=performance.now();if(now-lastScanAt<200){raf=requestAnimationFrame(scanFrame);return}lastScanAt=now;const v=$('video');if(v.readyState>=2){const c=$('canvas'),w=v.videoWidth,h=v.videoHeight;if(w&&h){c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);const q=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'});if(q){gotQR(q.data);return}}}raf=requestAnimationFrame(scanFrame)}
@@ -103,14 +98,14 @@ $('start').onclick=async()=>{if(!navigator.mediaDevices||!navigator.mediaDevices
 $('stop').onclick=()=>{stopCamera();status('Đã tắt camera.')};$('pick').onclick=()=> $('file').click();$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{status('Đang đọc ảnh QR…');const bmp=await createImageBitmap(f);const c=$('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});let w=bmp.width,h=bmp.height,k=Math.min(1,1800/Math.max(w,h));c.width=Math.round(w*k);c.height=Math.round(h*k);ctx.drawImage(bmp,0,0,c.width,c.height);const q=jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'attemptBoth'});bmp.close();if(!q)throw new Error('Không tìm thấy QR rõ nét trong ảnh.');busy=false;gotQR(q.data)}catch(err){status(err.message,'bad')}};
 
 const V15_URL_KEY='cccd_scanner_v15_url';
-$('v15Url').value=localStorage.getItem(V15_URL_KEY)||'';
+$('v15Url').value=localStorage.getItem(V15_URL_KEY)||'https://nghiemtienvan91-wq.github.io/V15-Nhap-thong-tin-phong-van/';
 $('saveV15Url').onclick=()=>{
   const u=$('v15Url').value.trim();
   try{const parsedUrl=new URL(u);if(!/^https?:$/.test(parsedUrl.protocol))throw new Error();localStorage.setItem(V15_URL_KEY,u);status('Đã lưu đường dẫn V15 trên thiết bị này.','good')}
   catch(e){status('Đường dẫn V15 chưa hợp lệ. Hãy nhập URL đầy đủ bắt đầu bằng https://','bad')}
 };
 $('openV15').onclick=()=>{
-  const base=localStorage.getItem(V15_URL_KEY)||$('v15Url').value.trim();
+  const base=localStorage.getItem(V15_URL_KEY)||$('v15Url').value.trim()||'https://nghiemtienvan91-wq.github.io/V15-Nhap-thong-tin-phong-van/';
   if(!base){status('Hãy nhập và lưu đường dẫn V15 trước.','warn');$('v15Url').focus();return}
   const cccd=form().cccd;
   if(!/^\d{12}$/.test(cccd)){status('Số CCCD chưa hợp lệ, không thể chuyển sang V15.','bad');return}
@@ -123,7 +118,24 @@ $('openV15').onclick=()=>{
 };
 $('copyDebug').onclick=async()=>{try{await navigator.clipboard.writeText($('rawDebug').value);status('Đã sao chép nội dung QR. Hãy che thông tin cá nhân trước khi gửi.','good')}catch(e){$('rawDebug').focus();$('rawDebug').select();status('Không tự sao chép được. Bạn có thể nhấn giữ nội dung để sao chép.','warn')}};
 $('check').onclick=async()=>{const p=form();if(!/^\d{12}$/.test(p.cccd)){status('Số CCCD phải có đúng 12 chữ số.','bad');return}parsed=p;$('check').disabled=true;try{const r=await api('inspect',{raw,parsed});tx=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random());if(r.duplicate){$('old').textContent=[r.existing.hoTen,r.existing.ngaySinh,r.existing.gioiTinh,r.existing.cccdMasked].filter(Boolean).join(' · ');$('new').textContent=[p.hoTen,p.ngaySinh,p.gioiTinh,'********'+p.cccd.slice(-4)].filter(Boolean).join(' · ');$('duplicate').classList.remove('hidden');$('createBox').classList.add('hidden');status('Phát hiện CCCD trùng. Chọn cập nhật hoặc giữ cũ.','warn')}else{$('createBox').classList.remove('hidden');$('duplicate').classList.add('hidden');status('Chưa có hồ sơ trùng. Có thể lưu hồ sơ mới.','good')}}catch(e){status(e.message,'bad')}finally{$('check').disabled=false}};
-async function save(action){const id=action==='CREATE'?'create':action==='UPDATE'?'update':'keep';$(id).disabled=true;try{const r=await api('save',{raw,parsed:form(),action,transactionId:tx,note:'',deviceTag:device});$('edit').classList.add('hidden');$('duplicate').classList.add('hidden');$('createBox').classList.add('hidden');$('nextBox').classList.remove('hidden');status(r.message||'Đã lưu. Có thể chuyển CCCD sang V15 để đối chiếu.','good');$('nextBox').scrollIntoView({behavior:'smooth'})}catch(e){status(e.message,'bad')}finally{$(id).disabled=false}}
+async function save(action){
+  const id=action==='CREATE'?'create':action==='UPDATE'?'update':'keep';
+  $(id).disabled=true;
+  try{
+    const clean=form();
+    if(!/^\d{12}$/.test(clean.cccd)) throw new Error('Số CCCD phải có đúng 12 chữ số trước khi lưu.');
+    const r=await api('save',{raw,parsed:clean,action,transactionId:tx,note:'',deviceTag:device});
+    // Chỉ đẩy sang V15 sau khi thao tác lưu/giữ dữ liệu được máy chủ xác nhận thành công.
+    const q=await api('publishV15',{parsed:clean,raw,deviceTag:device});
+    $('edit').classList.add('hidden');
+    $('duplicate').classList.add('hidden');
+    $('createBox').classList.add('hidden');
+    $('nextBox').classList.remove('hidden');
+    status('Đã lưu toàn bộ thông tin QR lên Google và đưa vào hàng đợi V15.','good');
+    $('nextBox').scrollIntoView({behavior:'smooth'});
+  }catch(e){status(e.message,'bad')}
+  finally{$(id).disabled=false}
+}
 $('create').onclick=()=>save('CREATE');$('update').onclick=()=>save('UPDATE');$('keep').onclick=()=>save('KEEP');$('next').onclick=()=>{busy=false;raw='';parsed={};tx='';$('debugBox').classList.add('hidden');$('edit').classList.add('hidden');$('duplicate').classList.add('hidden');$('createBox').classList.add('hidden');$('nextBox').classList.add('hidden');status('Sẵn sàng quét tiếp theo.');window.scrollTo({top:0,behavior:'smooth'})};
 api('info').then(r=>{if(!r.ready)status('Cơ sở dữ liệu chưa khởi tạo. Chủ sở hữu cần chạy setupSystem() một lần.','warn')}).catch(e=>status(e.message,'bad'));
 </script></body></html>

@@ -117,7 +117,7 @@ $('openV15').onclick=()=>{
   }catch(e){status('Không mở được đường dẫn V15. Kiểm tra lại URL.','bad')}
 };
 $('copyDebug').onclick=async()=>{try{await navigator.clipboard.writeText($('rawDebug').value);status('Đã sao chép nội dung QR. Hãy che thông tin cá nhân trước khi gửi.','good')}catch(e){$('rawDebug').focus();$('rawDebug').select();status('Không tự sao chép được. Bạn có thể nhấn giữ nội dung để sao chép.','warn')}};
-$('check').onclick=async()=>{const p=form();if(!/^\d{12}$/.test(p.cccd)){status('Số CCCD phải có đúng 12 chữ số.','bad');return}parsed=p;$('check').disabled=true;try{const r=await api('inspect',{raw,parsed});tx=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random());if(r.duplicate){$('old').textContent=[r.existing.hoTen,r.existing.ngaySinh,r.existing.gioiTinh,r.existing.cccdMasked].filter(Boolean).join(' · ');$('new').textContent=[p.hoTen,p.ngaySinh,p.gioiTinh,'********'+p.cccd.slice(-4)].filter(Boolean).join(' · ');$('duplicate').classList.remove('hidden');$('createBox').classList.add('hidden');status('Phát hiện CCCD trùng. Chọn cập nhật hoặc giữ cũ.','warn')}else{$('createBox').classList.remove('hidden');$('duplicate').classList.add('hidden');status('Chưa có hồ sơ trùng. Có thể lưu hồ sơ mới.','good')}}catch(e){status(e.message,'bad')}finally{$('check').disabled=false}};
+$('check').onclick=async()=>{const p=form();if(!/^\d{12}$/.test(p.cccd)){status('Số CCCD phải có đúng 12 chữ số.','bad');return}parsed=p;$('check').disabled=true;status('Đang kiểm tra CCCD trên Google…','warn');try{const r=await api('inspect',{raw,parsed});tx=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random());if(r.duplicate){$('old').textContent=[r.existing.hoTen,r.existing.ngaySinh,r.existing.gioiTinh,r.existing.cccdMasked].filter(Boolean).join(' · ');$('new').textContent=[p.hoTen,p.ngaySinh,p.gioiTinh,'********'+p.cccd.slice(-4)].filter(Boolean).join(' · ');$('duplicate').classList.remove('hidden');$('createBox').classList.add('hidden');status('Phát hiện CCCD trùng. Chọn cập nhật hoặc giữ cũ.','warn')}else{$('createBox').classList.remove('hidden');$('duplicate').classList.add('hidden');status('Chưa có hồ sơ trùng. Có thể lưu hồ sơ mới.','good')}}catch(e){status(e.message,'bad')}finally{$('check').disabled=false}};
 async function save(action){
   const id=action==='CREATE'?'create':action==='UPDATE'?'update':'keep';
   $(id).disabled=true;
@@ -126,7 +126,7 @@ async function save(action){
     if(!/^\d{12}$/.test(clean.cccd)) throw new Error('Số CCCD phải có đúng 12 chữ số trước khi lưu.');
     const r=await api('save',{raw,parsed:clean,action,transactionId:tx,note:'',deviceTag:device});
     // Chỉ đẩy sang V15 sau khi thao tác lưu/giữ dữ liệu được máy chủ xác nhận thành công.
-    const q=await api('publishV15',{parsed:clean,raw,deviceTag:device});
+    const q=await api('publishV15',{parsed:clean,raw,deviceTag:device,transactionId:tx});
     $('edit').classList.add('hidden');
     $('duplicate').classList.add('hidden');
     $('createBox').classList.add('hidden');

@@ -14,6 +14,12 @@
   <button id="next" class="btn alt">QUÉT TIẾP THEO</button>
 </section>
 
+<section class="card" id="v15Config">
+  <b>Cấu hình kết nối V15</b>
+  <div class="notice" style="margin:6px 0 8px">Nhập đường dẫn trang V15 trên máy tính. Đường dẫn được lưu riêng trên điện thoại này.</div>
+  <div class="field"><label for="v15Url">Đường dẫn V15</label><input id="v15Url" type="url" inputmode="url" placeholder="https://..." autocomplete="url"></div>
+  <button id="saveV15Url" class="btn alt" type="button">LƯU ĐƯỜNG DẪN V15</button>
+</section>
 <section class="card"><div class="notice">Không cần đăng nhập. Đường dẫn này cho phép gửi dữ liệu vào hệ thống; chỉ chia sẻ trong phạm vi được phép. Không có chức năng xem danh sách CCCD.</div></section>
 </main>
 <script>
@@ -98,15 +104,15 @@ $('start').onclick=async()=>{if(!navigator.mediaDevices||!navigator.mediaDevices
 $('stop').onclick=()=>{stopCamera();status('Đã tắt camera.')};$('pick').onclick=()=> $('file').click();$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{status('Đang đọc ảnh QR…');const bmp=await createImageBitmap(f);const c=$('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});let w=bmp.width,h=bmp.height,k=Math.min(1,1800/Math.max(w,h));c.width=Math.round(w*k);c.height=Math.round(h*k);ctx.drawImage(bmp,0,0,c.width,c.height);const q=jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'attemptBoth'});bmp.close();if(!q)throw new Error('Không tìm thấy QR rõ nét trong ảnh.');busy=false;gotQR(q.data)}catch(err){status(err.message,'bad')}};
 
 const V15_URL_KEY='cccd_scanner_v15_url';
-$('v15Url').value=localStorage.getItem(V15_URL_KEY)||'https://nghiemtienvan91-wq.github.io/V15-Nhap-thong-tin-phong-van/';
-$('saveV15Url').onclick=()=>{
+if($('v15Url')) $('v15Url').value=localStorage.getItem(V15_URL_KEY)||'https://nghiemtienvan91-wq.github.io/V15-Nhap-thong-tin-phong-van/';
+if($('saveV15Url')) $('saveV15Url').onclick=()=>{
   const u=$('v15Url').value.trim();
   try{const parsedUrl=new URL(u);if(!/^https?:$/.test(parsedUrl.protocol))throw new Error();localStorage.setItem(V15_URL_KEY,u);status('Đã lưu đường dẫn V15 trên thiết bị này.','good')}
   catch(e){status('Đường dẫn V15 chưa hợp lệ. Hãy nhập URL đầy đủ bắt đầu bằng https://','bad')}
 };
 $('openV15').onclick=()=>{
   const base=localStorage.getItem(V15_URL_KEY)||$('v15Url').value.trim()||'https://nghiemtienvan91-wq.github.io/V15-Nhap-thong-tin-phong-van/';
-  if(!base){status('Hãy nhập và lưu đường dẫn V15 trước.','warn');$('v15Url').focus();return}
+  if(!base){status('Hãy nhập và lưu đường dẫn V15 trước.','warn');$('v15Url')?.focus();return}
   const cccd=form().cccd;
   if(!/^\d{12}$/.test(cccd)){status('Số CCCD chưa hợp lệ, không thể chuyển sang V15.','bad');return}
   try{

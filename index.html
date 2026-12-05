@@ -142,7 +142,7 @@ async function save(action){
     $('duplicate').classList.add('hidden');
     $('createBox').classList.add('hidden');
     $('nextBox').classList.remove('hidden');
-    status(r.outcome==='KEPT_OLD'?'Đã giữ dữ liệu cũ. Không tạo lượt V15 trùng.':r.outcome==='UPDATED'?'Đã cập nhật dữ liệu hôm nay. Không tạo lượt V15 trùng.':r.queued===false?'Giao dịch đã được xác nhận trước đó.':'ĐÃ LƯU GOOGLE SHEETS VÀ GỬI SANG HÀNG ĐỢI V15.','good');
+    status(r.outcome==='KEPT_OLD'?'Đã giữ dữ liệu cũ. Không tạo lượt V15 trùng.':r.outcome==='UPDATED'?'Đã cập nhật DATA_CCCD và ghi LICH_SU. Không tạo lượt V15 mới vì CCCD này đã được xử lý hôm nay.':r.queued===false?'Giao dịch đã được xác nhận trước đó.':'ĐÃ LƯU GOOGLE SHEETS VÀ GỬI SANG HÀNG ĐỢI V15.','good');
     $('nextBox').scrollIntoView({behavior:'smooth'});
   }catch(e){status(e.message,'bad')}
   finally{$(id).disabled=false}

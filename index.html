@@ -450,7 +450,7 @@ $('openV15').onclick=()=>{
   try{
     const target=new URL(base);
     target.searchParams.set('cccd',cccd);
-    target.searchParams.set('from','qrscanner');const ns=currentSource();if(ns)target.searchParams.set('nguon',ns);
+    target.searchParams.set('from','qrscanner');const cm=form().cmndCu;if(cm)target.searchParams.set('cmnd',cm);const ns=currentSource();if(ns)target.searchParams.set('nguon',ns);
     window.open(target.toString(),'_blank','noopener');
   }catch(e){status('Không mở được đường dẫn V15. Kiểm tra lại URL.','bad')}
 };
